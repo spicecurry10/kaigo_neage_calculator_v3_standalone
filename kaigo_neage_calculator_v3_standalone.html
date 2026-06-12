@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>介護保険 値上げ額計算ツール</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+      margin: 0;
+      background: #f5f6f8;
+      color: #1f2937;
+      line-height: 1.55;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 18px; }
+    h1 { font-size: 24px; margin: 8px 0 4px; }
+    .lead { margin: 0 0 16px; color: #4b5563; font-size: 15px; }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 18px;
+      margin: 14px 0;
+      box-shadow: 0 4px 16px rgba(0,0,0,.08);
+    }
+    label { display: block; font-weight: 700; margin-bottom: 8px; font-size: 16px; }
+    input, select, textarea, button {
+      width: 100%;
+      font-size: 18px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      padding: 13px 14px;
+      background: #fff;
+    }
+    input:focus, select:focus, textarea:focus { outline: 3px solid #dbeafe; border-color: #2563eb; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+    .buttons button { padding: 10px 6px; font-size: 15px; border: 0; background: #e5e7eb; }
+    .mainbtn { margin-top: 12px; border: 0; background: #2563eb; color: #fff; font-weight: 800; }
+    .result {
+      text-align: center;
+      background: #eff6ff;
+      border: 2px solid #bfdbfe;
+    }
+    .yen { font-size: 44px; font-weight: 900; color: #1d4ed8; margin: 6px 0; }
+    .small { font-size: 13px; color: #6b7280; }
+    .table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 15px; }
+    .table th, .table td { border: 1px solid #e5e7eb; padding: 8px; text-align: right; }
+    .table th { background: #f3f4f6; }
+    .table td:first-child, .table th:first-child { text-align: left; }
+    textarea { min-height: 150px; font-size: 16px; }
+    .copybtn { border: 0; background: #111827; color: #fff; margin-top: 8px; }
+    .warn { background: #fff7ed; border-left: 6px solid #f97316; }
+    @media (max-width: 540px) {
+      .wrap { padding: 12px; }
+      .grid { grid-template-columns: 1fr; }
+      .buttons { grid-template-columns: repeat(2, 1fr); }
+      h1 { font-size: 22px; }
+      .yen { font-size: 40px; }
+    }
+  </style>
+</head>
+<body onload="calcNow()">
+  <div class="wrap">
+    <h1>介護保険 値上げ額計算ツール</h1>
+    <p class="lead">月の単位数を入れると、1.8％改定時の利用者負担増額を自動計算します。</p>
+
+    <div class="card warn">
+      <strong>反応しない時の注意</strong><br>
+      ChatGPTアプリ内のプレビューでは計算機能が動かない場合があります。<br>
+      右上の共有ボタンから「Safariで開く」または「ファイルに保存」して開いてください。
+    </div>
+
+    <div class="card">
+      <label for="units">月の単位数</label>
+      <input id="units" type="text" inputmode="numeric" pattern="[0-9０-９,，]*" placeholder="例：3000" value="3000" oninput="calcNow()" onkeyup="calcNow()" onchange="calcNow()">
+      <div class="buttons">
+        <button type="button" onclick="setUnits(2000)">2000</button>
+        <button type="button" onclick="setUnits(3000)">3000</button>
+        <button type="button" onclick="setUnits(4000)">4000</button>
+        <button type="button" onclick="setUnits(5000)">5000</button>
+        <button type="button" onclick="setUnits(6000)">6000</button>
+        <button type="button" onclick="setUnits(7000)">7000</button>
+        <button type="button" onclick="setUnits(8000)">8000</button>
+        <button type="button" onclick="setUnits(10000)">10000</button>
+      </div>
+
+      <div class="grid" style="margin-top:14px;">
+        <div>
+          <label for="burden">負担割合</label>
+          <select id="burden" onchange="calcNow()">
+            <option value="0.1" selected>1割負担</option>
+            <option value="0.2">2割負担</option>
+            <option value="0.3">3割負担</option>
+          </select>
+        </div>
+        <div>
+          <label for="rate">改定率</label>
+          <select id="rate" onchange="calcNow()">
+            <option value="1.8" selected>1.8％</option>
+            <option value="1">1.0％</option>
+            <option value="2">2.0％</option>
+            <option value="3">3.0％</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" class="mainbtn" onclick="calcNow()">計算する</button>
+    </div>
+
+    <div class="card result">
+      <div>月の値上げ額</div>
+      <div id="mainResult" class="yen">54円</div>
+      <div id="detail" class="small">3000単位 × 10円 × 1.8％ × 1割 = 54円</div>
+      <div id="updated" class="small"></div>
+    </div>
+
+    <div class="card">
+      <label>家族説明用文面</label>
+      <textarea id="message" readonly></textarea>
+      <button type="button" class="copybtn" onclick="copyMessage()">文面をコピー</button>
+      <div id="copyStatus" class="small"></div>
+    </div>
+
+    <div class="card">
+      <strong>早見表（1割負担・1.8％）</strong>
+      <table class="table">
+        <thead><tr><th>月の単位数</th><th>月の値上げ額</th></tr></thead>
+        <tbody>
+          <tr><td>2000単位</td><td>36円</td></tr>
+          <tr><td>3000単位</td><td>54円</td></tr>
+          <tr><td>4000単位</td><td>72円</td></tr>
+          <tr><td>5000単位</td><td>90円</td></tr>
+          <tr><td>6000単位</td><td>108円</td></tr>
+          <tr><td>7000単位</td><td>126円</td></tr>
+          <tr><td>8000単位</td><td>144円</td></tr>
+        </tbody>
+      </table>
+      <div class="small">※地域単価を10円として計算した概算です。実際の請求では地域単価や端数処理で数円変わる場合があります。</div>
+    </div>
+  </div>
+
+  <script>
+    function normalizeNumber(value) {
+      if (!value) return 0;
+      var s = String(value)
+        .replace(/[０-９]/g, function(ch) { return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); })
+        .replace(/[，,\s]/g, '');
+      var n = parseFloat(s);
+      return isNaN(n) ? 0 : n;
+    }
+
+    function yen(n) {
+      return Math.round(n).toLocaleString('ja-JP') + '円';
+    }
+
+    function burdenLabel(v) {
+      if (v == 0.1) return '1割';
+      if (v == 0.2) return '2割';
+      if (v == 0.3) return '3割';
+      return Math.round(v * 10) + '割';
+    }
+
+    function setUnits(n) {
+      document.getElementById('units').value = n;
+      calcNow();
+    }
+
+    function calcNow() {
+      var units = normalizeNumber(document.getElementById('units').value);
+      var burden = parseFloat(document.getElementById('burden').value);
+      var ratePercent = parseFloat(document.getElementById('rate').value);
+      var unitPrice = 10;
+      var increase = units * unitPrice * (ratePercent / 100) * burden;
+      var result = yen(increase);
+
+      document.getElementById('mainResult').textContent = result;
+      document.getElementById('detail').textContent =
+        units.toLocaleString('ja-JP') + '単位 × 10円 × ' + ratePercent + '％ × ' + burdenLabel(burden) + ' = ' + result;
+
+      var now = new Date();
+      document.getElementById('updated').textContent = '計算時刻：' + now.toLocaleTimeString('ja-JP', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+
+      var msg = '介護保険制度上の改定により、月の利用単位数が約' + units.toLocaleString('ja-JP') + '単位の場合、' +
+        burdenLabel(burden) + '負担での月のご負担増加額は概算で' + result + 'です。\n\n' +
+        'なお、実際の請求額は地域単価や端数処理、加算内容により数円程度前後する場合があります。';
+      document.getElementById('message').value = msg;
+    }
+
+    function copyMessage() {
+      var text = document.getElementById('message');
+      text.select();
+      text.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        document.getElementById('copyStatus').textContent = 'コピーしました。';
+      } catch(e) {
+        document.getElementById('copyStatus').textContent = 'コピーできない場合は、文面を長押ししてコピーしてください。';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      calcNow();
+      ['units','burden','rate'].forEach(function(id) {
+        var el = document.getElementById(id);
+        el.addEventListener('input', calcNow);
+        el.addEventListener('change', calcNow);
+        el.addEventListener('keyup', calcNow);
+      });
+    });
+  </script>
+</body>
+</html>
